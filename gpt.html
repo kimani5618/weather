@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Now</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    * {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+body {
+  background-color: #0b0c2a;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.container {
+  width: 90%;
+  max-width: 900px;
+  background: #10123b;
+  border-radius: 20px;
+  padding: 2rem;
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.3);
+}
+
+header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.search-box {
+  margin-top: 1rem;
+}
+
+.search-box input {
+  padding: 10px 15px;
+  width: 70%;
+  border: none;
+  border-radius: 10px 0 0 10px;
+  font-size: 1rem;
+}
+
+.search-box button {
+  padding: 10px 20px;
+  border: none;
+  background-color: #3b82f6;
+  color: white;
+  font-weight: 600;
+  border-radius: 0 10px 10px 0;
+  cursor: pointer;
+}
+
+.main-weather {
+  background: #1a1c46;
+  border-radius: 20px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  text-align: center;
+}
+
+.temp {
+  font-size: 3rem;
+  font-weight: 700;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.temp img {
+  width: 60px;
+  margin-left: 10px;
+}
+
+.details {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.details div {
+  text-align: center;
+  margin: 10px;
+}
+
+.details h3 {
+  font-weight: 500;
+  color: #aaa;
+}
+
+.forecast h3 {
+  margin-bottom: 1rem;
+}
+
+.daily {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.day {
+  background: #1a1c46;
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+  width: 100px;
+}
+
+.day img {
+  width: 40px;
+}
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>How’s the sky looking today?</h1>
+      <div class="search-box">
+        <input type="text" id="cityInput" placeholder="Search for a place..." />
+        <button id="searchBtn">Search</button>
+      </div>
+    </header>
+
+    <section class="main-weather">
+      <div class="weather-info">
+        <h2 id="location">City, Country</h2>
+        <p id="date">--</p>
+        <div class="temp">
+          <span id="temperature">--°</span>
+          <img id="icon" src="" alt="weather icon" />
+        </div>
+      </div>
+
+      <div class="details">
+        <div><h3>Feels Like</h3><p id="feels">--°</p></div>
+        <div><h3>Humidity</h3><p id="humidity">--%</p></div>
+        <div><h3>Wind</h3><p id="wind">-- km/h</p></div>
+        <div><h3>Precipitation</h3><p id="precip">-- mm</p></div>
+      </div>
+    </section>
+
+    <section class="forecast">
+      <h3>Daily Forecast</h3>
+      <div class="daily" id="daily"></div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+<script>
+function fetchdata() {
+  const apiKey = "2302165a8f0e231b0f9a5b6b63392fc8";
+  const city = document.querySelector(".srch").value.trim();
+
+  if (!city) {
+    alert("Please enter a city name!");
+    return;
+  }
+
+  // Fetch CURRENT WEATHER
+  fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`)
+    .then(response => {
+      if (!response.ok) throw new Error("City not found or API error");
+      return response.json();
+    })
+    .then(data => {
+      console.log(data);
+
+      // --- Update the left main container ---
+      document.querySelector(".tiny-container3 h3").textContent = `${data.name}, ${data.sys.country}`;
+      document.querySelector(".tiny-container3 h6").textContent = new Date().toDateString();
+      document.querySelector(".tiny-container3 h2").textContent = `${Math.round(data.main.temp)}°`;
+
+      // Update the icon
+      const iconCode = data.weather[0].icon;
+      document.querySelector(".tiny-container3 img").src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+
+      // --- Update small info boxes ---
+      document.querySelector("#feals p").textContent = `${Math.round(data.main.feels_like)}°`;
+      document.querySelector("#humidity p").textContent = `${data.main.humidity}%`;
+      document.querySelector("#wind p").textContent = `${data.wind.speed} km/h`;
+      document.querySelector("#precipitation p").textContent = data.rain ? `${data.rain["1h"]} mm` : "0 mm";
+
+      // After current weather, fetch forecast
+      fetchForecast(city, apiKey);
+    })
+    .catch(error => {
+      console.error(error);
+      alert("Unable to get weather data. Please check the city name.");
+    });
+}
+
+function fetchForecast(city, apiKey) {
+  fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${apiKey}&units=metric`)
+    .then(response => response.json())
+    .then(data => {
+      console.log("Forecast:", data);
+
+      const forecastList = data.list;
+      const forecastContainer = document.querySelector(".tiny-container5");
+      forecastContainer.innerHTML = ""; // Clear old content
+
+      // Show next 6 days (every 8th entry = ~24 hours)
+      for (let i = 0; i < forecastList.length; i += 8) {
+        const item = forecastList[i];
+        const date = new Date(item.dt_txt);
+        const icon = item.weather[0].icon;
+        const tempMin = Math.round(item.main.temp_min);
+        const tempMax = Math.round(item.main.temp_max);
+
+        const dayBox = document.createElement("div");
+        dayBox.classList.add("degres");
+        dayBox.innerHTML = `
+          <h4>${date.toLocaleDateString("en-US", { weekday: "short" })}</h4>
+          <img src="https://openweathermap.org/img/wn/${icon}@2x.png" alt="icon">
+          <div class="deg">
+            <p>${tempMax}° / ${tempMin}°</p>
+          </div>
+        `;
+        forecastContainer.appendChild(dayBox);
+      }
+
+      // Show hourly forecast
+      const hourlyContainer = document.querySelector(".tiny-container2");
+      hourlyContainer.innerHTML = `
+        <div class="icon">
+          <h4>hourly forecast</h4>
+          <div class="sep">
+            <h4>${new Date().toLocaleDateString("en-US", { weekday: "long" })}</h4>
+            <img src="icon-dropdown.svg" alt="icon-dropdown" width="20px" height="20px">
+          </div>
+        </div>
+      `;
+
+      for (let i = 0; i < 8; i++) {
+        const item = forecastList[i];
+        const time = new Date(item.dt_txt).getHours();
+        const icon = item.weather[0].icon;
+        const temp = Math.round(item.main.temp);
+
+        const hourly = document.createElement("div");
+        hourly.classList.add("tuesday");
+        hourly.innerHTML = `
+          <img src="https://openweathermap.org/img/wn/${icon}@2x.png" alt="hour-icon">
+          <p>${time}:00 → ${temp}°</p>
+        `;
+        hourlyContainer.appendChild(hourly);
+      }
+    })
+    .catch(error => console.error("Forecast fetch error:", error));
+}
+</script>
+</html>
